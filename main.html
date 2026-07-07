@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>压缩包文件浏览器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f7fa;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* 头部 */
+        .header {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+
+        .upload-area {
+            border: 3px dashed #d0d7de;
+            padding: 40px;
+            text-align: center;
+            border-radius: 8px;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .upload-area:hover {
+            border-color: #0366d6;
+            background: #f8f9fa;
+        }
+
+        .upload-area input[type="file"] {
+            display: none;
+        }
+
+        .upload-btn {
+            background: #0366d6;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .upload-btn:hover {
+            background: #0256b4;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(3, 102, 214, 0.3);
+        }
+
+        /* 统计卡片 */
+        .stats {
+            display: flex;
+            gap: 20px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 20px 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            flex: 1;
+            min-width: 150px;
+            border-left: 4px solid #0366d6;
+        }
+
+        .stat-card .label {
+            font-size: 14px;
+            color: #6b7280;
+        }
+
+        .stat-card .value {
+            font-size: 28px;
+            font-weight: bold;
+            margin-top: 5px;
+        }
+
+        /* 文件列表 */
+        .files-container {
+            display: flex;
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .file-panel {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            flex: 1;
+            min-height: 400px;
+            overflow: hidden;
+        }
+
+        .file-panel-header {
+            padding: 15px 20px;
+            background: #f8f9fa;
+            border-bottom: 2px solid #e5e7eb;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .file-panel-header .count {
+            background: #d0d7de;
+            padding: 2px 10px;
+            border-radius: 12px;
+            font-size: 14px;
+        }
+
+        .file-list {
+            padding: 10px;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .file-item {
+            padding: 10px 15px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .file-item:hover {
+            background: #f8f9fa;
+            transform: translateX(5px);
+        }
+
+        .file-item .icon {
+            font-size: 20px;
+        }
+
+        .file-item .name {
+            flex: 1;
+            font-size: 14px;
+            color: #1f2937;
+        }
+
+        .file-item .size {
+            font-size: 12px;
+            color: #6b7280;
+        }
+
+        .file-item .tag {
+            padding: 2px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            color: white;
+        }
+
+        .tag-flashdriver { background: #4CAF50; }
+        .tag-app { background: #2196F3; }
+        .tag-cal { background: #FF9800; }
+        .tag-other { background: #9e9e9e; }
+
+        .file-item.flashdriver { border-left: 4px solid #4CAF50; }
+        .file-item.app { border-left: 4px solid #2196F3; }
+        .file-item.cal { border-left: 4px solid #FF9800; }
+        .file-item.other { border-left: 4px solid #9e9e9e; }
+
+        /* 加载状态 */
+        .loading {
+            text-align: center;
+            padding: 50px;
+            color: #6b7280;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #0366d6;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* 响应式 */
+        @media (max-width: 768px) {
+            .files-container {
+                flex-direction: column;
+            }
+            .stats {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container" id="app">
+        <!-- 上传区域 -->
+        <div class="header">
+            <h1>📦 压缩包文件浏览器</h1>
+            <p style="color: #6b7280; margin-top: 5px;">上传 .tar.gz 文件，自动解压并按类型分类</p>
+            
+            <div class="upload-area" id="uploadArea">
+                <div style="font-size: 48px; margin-bottom: 10px;">📤</div>
+                <p style="font-size: 16px; color: #6b7280;">点击或拖拽上传 .tar.gz 文件</p>
+                <input type="file" id="fileInput" accept=".tar.gz,.tgz">
+                <br><br>
+                <button class="upload-btn" onclick="document.getElementById('fileInput').click()">
+                    📁 选择文件
+                </button>
+            </div>
+
+            <!-- 统计 -->
+            <div class="stats" id="stats" style="display: none;">
+                <div class="stat-card" style="border-left-color: #4CAF50;">
+                    <div class="label">Flash Driver</div>
+                    <div class="value" id="flashdriverCount">0</div>
+                </div>
+                <div class="stat-card" style="border-left-color: #2196F3;">
+                    <div class="label">Application</div>
+                    <div class="value" id="appCount">0</div>
+                </div>
+                <div class="stat-card" style="border-left-color: #FF9800;">
+                    <div class="label">Calibration</div>
+                    <div class="value" id="calCount">0</div>
+                </div>
+                <div class="stat-card" style="border-left-color: #9e9e9e;">
+                    <div class="label">Other</div>
+                    <div class="value" id="otherCount">0</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 文件列表 -->
+        <div class="files-container" id="fileListContainer" style="display: none;">
+            <div class="file-panel">
+                <div class="file-panel-header">
+                    <span>🚀 Flash Driver</span>
+                    <span class="count" id="flashdriverCountLabel">0</span>
+                </div>
+                <div class="file-list" id="flashdriverList"></div>
+            </div>
+
+            <div class="file-panel">
+                <div class="file-panel-header">
+                    <span>📱 Application</span>
+                    <span class="count" id="appCountLabel">0</span>
+                </div>
+                <div class="file-list" id="appList"></div>
+            </div>
+
+            <div class="file-panel">
+                <div class="file-panel-header">
+                    <span>🔧 Calibration</span>
+                    <span class="count" id="calCountLabel">0</span>
+                </div>
+                <div class="file-list" id="calList"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 前端逻辑
+        const app = {
+            files: [],
+            stats: {},
+
+            init() {
+                const fileInput = document.getElementById('fileInput');
+                const uploadArea = document.getElementById('uploadArea');
+
+                fileInput.addEventListener('change', (e) => {
+                    if (e.target.files.length > 0) {
+                        this.uploadFile(e.target.files[0]);
+                    }
+                });
+
+                uploadArea.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    uploadArea.style.borderColor = '#0366d6';
+                    uploadArea.style.background = '#f0f4ff';
+                });
+
+                uploadArea.addEventListener('dragleave', () => {
+                    uploadArea.style.borderColor = '#d0d7de';
+                    uploadArea.style.background = 'transparent';
+                });
+
+                uploadArea.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    uploadArea.style.borderColor = '#d0d7de';
+                    uploadArea.style.background = 'transparent';
+                    if (e.dataTransfer.files.length > 0) {
+                        this.uploadFile(e.dataTransfer.files[0]);
+                    }
+                });
+            },
+
+            async uploadFile(file) {
+                if (!file.name.endsWith('.tar.gz') && !file.name.endsWith('.tgz')) {
+                    alert('请上传 .tar.gz 或 .tgz 文件');
+                    return;
+                }
+
+                // 显示加载状态
+                document.getElementById('stats').style.display = 'none';
+                document.getElementById('fileListContainer').style.display = 'none';
+                
+                const formData = new FormData();
+                formData.append('file', file);
+
+                try {
+                    const response = await fetch('http://localhost:3000/api/upload', {
+                        method: 'POST',
+                        body: formData
+                    });
+
+                    const data = await response.json();
+                    
+                    if (data.success) {
+                        this.files = data.files;
+                        this.stats = data.stats;
+                        this.render(data);
+                    } else {
+                        alert('处理失败: ' + data.error);
+                    }
+                } catch (error) {
+                    alert('上传失败: ' + error.message);
+                }
+            },
+
+            render(data) {
+                // 更新统计
+                document.getElementById('stats').style.display = 'flex';
+                document.getElementById('flashdriverCount').textContent = data.stats.flashdriver || 0;
+                document.getElementById('appCount').textContent = data.stats.app || 0;
+                document.getElementById('calCount').textContent = data.stats.cal || 0;
+                document.getElementById('otherCount').textContent = data.stats.other || 0;
+
+                // 更新列表标题
+                document.getElementById('flashdriverCountLabel').textContent = data.stats.flashdriver || 0;
+                document.getElementById('appCountLabel').textContent = data.stats.app || 0;
+                document.getElementById('calCountLabel').textContent = data.stats.cal || 0;
+
+                // 渲染文件列表
+                this.renderFileList('flashdriverList', data.files.filter(f => f.type === 'flashdriver'));
+                this.renderFileList('appList', data.files.filter(f => f.type === 'app'));
+                this.renderFileList('calList', data.files.filter(f => f.type === 'cal'));
+
+                document.getElementById('fileListContainer').style.display = 'flex';
+            },
+
+            renderFileList(containerId, files) {
+                const container = document.getElementById(containerId);
+                if (files.length === 0) {
+                    container.innerHTML = '<div style="padding: 20px; text-align: center; color: #9e9e9e;">暂无文件</div>';
+                    return;
+                }
+
+                container.innerHTML = files.map(file => `
+                    <div class="file-item ${file.type}">
+                        <span class="icon">${file.icon || '📄'}</span>
+                        <span class="name">${file.name}</span>
+                        <span class="size">${this.formatSize(file.size)}</span>
+                        <span class="tag tag-${file.type}">${file.typeLabel}</span>
+                    </div>
+                `).join('');
+            },
+
+            formatSize(bytes) {
+                if (bytes < 1024) return bytes + ' B';
+                if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+                return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+            }
+        };
+
+        app.init();
+    </script>
+</body>
+</html>

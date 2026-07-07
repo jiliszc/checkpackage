@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>压缩包文件编辑器</title>
+    <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+    <div class="app">
+        <header class="header">
+            <h1>📦 压缩包文件编辑器</h1>
+            <p>上传 .tar.gz → 选择解压目录 → 分类标记 → 重新打包</p>
+        </header>
+
+        <section class="upload-section">
+            <!-- 上传区域 -->
+            <div class="upload-area" id="uploadArea">
+                <div class="upload-icon">📤</div>
+                <h3>点击或拖拽上传压缩包</h3>
+                <p class="upload-hint">支持 .tar.gz 和 .tgz 格式</p>
+                <button class="upload-btn" id="uploadBtn">📁 选择文件</button>
+                <input type="file" id="fileInput" accept=".tar.gz,.tgz" />
+            </div>
+
+            <!-- 加载状态 -->
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p id="loadingText">正在解压文件，请稍候...</p>
+            </div>
+
+            <!-- 调试信息 -->
+            <div class="debug-info" id="debugInfo">
+                <strong>📋 调试日志：</strong>
+                <div id="debugContent">等待操作...</div>
+            </div>
+
+            <!-- 文件信息 -->
+            <div class="file-info" id="fileInfo" style="display:none;">
+                <span>📄 <strong id="infoFilename">-</strong></span>
+                <span>📊 共 <strong id="infoTotal">0</strong> 个文件</span>
+                <span>✅ 有效: <strong id="infoValid">0</strong></span>
+                <span>⚠️ 无效: <strong id="infoInvalid">0</strong></span>
+                <button class="btn-preview" id="previewBtn" style="display:none;">👁️ 预览打包</button>
+                <button class="btn-reset" id="resetBtn">🔄 重新选择</button>
+            </div>
+
+            <!-- 搜索框 -->
+            <div class="search-box" id="searchBox" style="display:none;">
+                <input type="text" id="searchInput" placeholder="🔍 搜索文件名..." />
+            </div>
+        </section>
+
+        <!-- 统计卡片 -->
+        <section class="stats" id="stats" style="display:none;">
+            <div class="stat-card flashdriver">
+                <div class="stat-label">🚀 Flash Driver</div>
+                <div class="stat-value" id="flashdriverCount">0</div>
+            </div>
+            <div class="stat-card app">
+                <div class="stat-label">📱 Application</div>
+                <div class="stat-value" id="appCount">0</div>
+            </div>
+            <div class="stat-card cal">
+                <div class="stat-label">🔧 Calibration</div>
+                <div class="stat-value" id="calCount">0</div>
+            </div>
+            <div class="stat-card other">
+                <div class="stat-label">❓ 未分类</div>
+                <div class="stat-value" id="otherCount">0</div>
+            </div>
+            <div class="stat-card invalid">
+                <div class="stat-label">⚠️ 无效后缀</div>
+                <div class="stat-value" id="invalidCount">0</div>
+            </div>
+        </section>
+
+        <!-- 文件列表 -->
+        <section class="files-container" id="filesContainer" style="display:none;">
+            <div class="file-panel">
+                <div class="panel-header">
+                    <span class="panel-title">🚀 Flash Driver</span>
+                    <span class="badge flashdriver" id="flashdriverBadge">0</span>
+                </div>
+                <div class="file-list" id="flashdriverList">
+                    <div class="file-empty">暂无文件</div>
+                </div>
+            </div>
+            <div class="file-panel">
+                <div class="panel-header">
+                    <span class="panel-title">📱 Application</span>
+                    <span class="badge app" id="appBadge">0</span>
+                </div>
+                <div class="file-list" id="appList">
+                    <div class="file-empty">暂无文件</div>
+                </div>
+            </div>
+            <div class="file-panel">
+                <div class="panel-header">
+                    <span class="panel-title">🔧 Calibration</span>
+                    <span class="badge cal" id="calBadge">0</span>
+                </div>
+                <div class="file-list" id="calList">
+                    <div class="file-empty">暂无文件</div>
+                </div>
+            </div>
+            <div class="file-panel unclassified">
+                <div class="panel-header" style="border-bottom-color: #f59e0b;">
+                    <span class="panel-title">❓ 未分类</span>
+                    <span class="badge other" id="otherBadge">0</span>
+                </div>
+                <div class="file-list" id="otherList">
+                    <div class="file-empty">暂无文件</div>
+                </div>
+            </div>
+            <div class="file-panel invalid-panel">
+                <div class="panel-header" style="border-bottom-color: #ef4444;">
+                    <span class="panel-title">⚠️ 无效后缀</span>
+                    <span class="badge invalid" id="invalidBadge">0</span>
+                </div>
+                <div class="file-list" id="invalidList">
+                    <div class="file-empty">暂无文件</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 打包预览 -->
+        <section class="preview-section" id="previewSection" style="display:none; margin-top: 20px;">
+            <div class="preview-header">
+                <h3>📋 将要打包的文件预览</h3>
+                <span class="preview-count" id="previewCount">0 个文件</span>
+            </div>
+            <div class="preview-list" id="previewList"></div>
+            <div class="preview-actions">
+                <button class="btn-confirm-download" id="confirmDownloadBtn">✅ 确认打包</button>
+                <button class="btn-cancel-preview" id="cancelPreviewBtn">❌ 取消</button>
+            </div>
+        </section>
+    </div>
+
+    <!-- 分类选择模态框 -->
+    <div class="modal" id="classifyModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>🏷️ 选择文件类型</h3>
+                <button class="modal-close" id="modalClose">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p class="modal-file-name" id="modalFileName">文件名</p>
+                <p class="modal-file-ext" id="modalFileExt"></p>
+                <div class="type-options">
+                    <button class="type-option flashdriver" data-type="flashdriver">
+                        <span class="option-icon">🚀</span>
+                        <span class="option-label">Flash Driver</span>
+                    </button>
+                    <button class="type-option app" data-type="app">
+                        <span class="option-icon">📱</span>
+                        <span class="option-label">Application</span>
+                    </button>
+                    <button class="type-option cal" data-type="cal">
+                        <span class="option-icon">🔧</span>
+                        <span class="option-label">Calibration</span>
+                    </button>
+                    <button class="type-option other" data-type="other">
+                        <span class="option-icon">📄</span>
+                        <span class="option-label">其他 (保持原样)</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/pako@2.1.0/dist/pako.min.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
